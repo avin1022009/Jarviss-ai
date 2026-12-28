@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS AI</title>
+<style>
+body {
+  background: #050b18;
+  color: #00d9ff;
+  font-family: Arial;
+  text-align: center;
+  padding: 30px 15px;
+}
+h1 { margin-top: 50px; }
+.orb {
+  width: 150px;
+  height: 150px;
+  border: 4px solid #00d9ff;
+  border-radius: 50%;
+  border-radius: 50%;
+  margin: 0px auto;
+  box-shadow: 0 0 30px #00d9ff;
+}
+button {
+  background: #00d9ff;
+  border: 0;
+  padding: 15px 30px;
+  border-radius: 30px;
+  font-size: 18px;
+}
+#status { margin-top: 25px; }
+</style>
+</head>
+<body>
+
+<h1>J.A.R.V.I.S</h1>
+<p>PERSONAL AI ASSISTANT</p>
+
+<div class="orb"></div>
+
+<button onclick="startAssistant()">START JARVIS</button>
+
+<p id="status">System Ready...</p>
+
+
+
+
+
+
+
+
+<script>
+  const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+let recognition;
+let listening = false;
+let isSpeaking = false;
+  let lastAriseTime = 0;
+  let awaitingCommand = false;
+function listenForArise() {
+  if (!SpeechRecognition) {
+    document.getElementById("status").innerText =
+      "Speech recognition not supported";
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.continuous = true;
+  recognition.interimResults = false;
+
+  recognition.onstart = function() {
+    listening = true;
+    document.getElementById("status").innerText =
+      "Listening for ARISE...";
+  };
+
+  recognition.onresult = function(event) {
+    if (isSpeaking) {
+  return;
+    }
+    const speech = event.results[
+      event.results.length - 1
+    ][0].transcript.toLowerCase();
+     if (awaitingCommand) {
+  awaitingCommand = false;
+  processCommand(speech);
+  return;
+     }
+
+    if (
+  speech.includes("arise") &&
+  !isSpeaking &&
+  Date.now() - lastAriseTime > 3000
+) {
+  lastAriseTime = Date.now();
+  isSpeaking = true;
+      document.getElementById("status").innerText =
+        "ARISE detected!";
+
+      startJarvis();
+    }
+  };
+
+  recognition.onerror = function(event) {
+  document.getElementById("status").innerText =
+    "Voice error: " + event.error;
+
+  if (
+    event.error === "not-allowed" ||
+    event.error === "service-not-allowed" ||
+    event.error === "audio-capture"
+  ) {
+    listening = false;
+  }
+};
+  recognition.onend = function() {
+  listening = false;
+
+  if (recognition && !isSpeaking) {
+    setTimeout(function() {
+      if (!listening) {
+        try {
+          recognition.start();
+        } catch (e) {
+          console.log("Restarting...");
+        }
+      }
+    }, 1000);
+  }
+};
+  recognition.start();
+  }
+  function startAssistant() {
+  listenForArise();
+    }
+function processCommand(command) {
+
+  if (command.trim().replace(/[.!?]/g, "") === "time") {
+    const now = new Date();
+    const time = now.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit"
+    });
+    speak("The time is " + time);
+  }
+
+  else if (command.includes("hello")) {
+    speak("Hello sir. How can I help you?");
+  }
+
+  else if (command.includes("your name")) {
+    speak("I am JARVIS, your personal assistant.");
+  }
+
+  else if (command.includes("how are you")) {
+    speak("I am doing great, sir.");
+  }
+
+  else {
+    speak("Sorry sir. I did not understand that command.");
+  }
+}
+
+function speak(text) {
+  const msg = new SpeechSynthesisUtterance(text);
+
+  msg.lang = "en-US";
+
+  msg.onstart = function() {
+    isSpeaking = true;
+    document.getElementById("status").innerText =
+      "JARVIS Speaking!";
+  };
+
+  msg.onend = function() {
+    isSpeaking = false;
+    document.getElementById("status").innerText =
+      "JARVIS Ready!";
+  };
+
+  msg.onerror = function() {
+    isSpeaking = false;
+  };
+
+  window.speechSynthesis.speak(msg);
+      }
+function startJarvis() {
+  const status = document.getElementById("status");
+
+  isSpeaking = true;
+  status.innerText = "Starting voice...";
+
+  const msg = new SpeechSynthesisUtterance(
+    "Hello sir. JARVIS is online."
+  );
+msg.lang = "en-US";
+msg.volume = 1;
+msg.rate = 1;
+
+msg.onstart = function() {
+  status.innerText = "JARVIS Speaking!";
+};
+
+msg.onend = function() {
+  isSpeaking = false;
+  awaitingCommand = true;
+  status.innerText = "JARVIS Ready!";
+};
+
+msg.onerror = function(e) {
+  isSpeaking = false;
+  status.innerText = "Error: " + e.error;
+};
+
+window.speechSynthesis.speak(msg);
+  }
